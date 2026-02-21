@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Cart;
+use App\Models\Category;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
@@ -28,7 +29,7 @@ class ProductController extends Controller
     //
     public function ProductPage()
     {
-        $categories = SubCategory::where('status', 1)->get();
+        $categories = Category::where('status', 1)->get();
         return view('admin.pages.product', compact('categories'));
     }
     public function fetch()
@@ -61,29 +62,34 @@ class ProductController extends Controller
         DB::beginTransaction();
 
         try {
-
             /* ---------- STORE / UPDATE PRODUCT ---------- */
             $product = Product::updateOrCreate(
                 ['id' => $request->id],
                 [
                     'category_id'      => $request->category_id,
+                    'sub_category_id'  => $request->sub_category_id,
                     'name'             => $request->name,
+                    'sub'              => $request->type,
                     'slug'             => Str::slug($request->name),
                     'price'            => $request->price,
-                    'discount_percent' => $request->discount_percent ?? 0,
-                    'original_price'   => $request->original_price ?? $request->price,
                     'quantity'         => $request->quantity,
                     'stock_status'     => $request->stock_status,
-                    'tags'             => $request->tags,
-                    'short_description' => $request->short_description,
+                    'short_description'=> $request->short_description,
                     'description'      => $request->description,
-                    'status'           => 1
+                    'status'           => 1,
+                    'is_feature'      => $request->has('is_featured') ? 1 : 0,
+                    'is_best_seller'   => $request->has('is_best_seller') ? 1 : 0,
+                    'variants'          => json_encode($request->variants ?? []),
                 ]
             );
 
             /* ---------- GENERATE 8-DIGIT SKU USING PRODUCT ID ---------- */
             if (!$product->sku) {
                 $product->sku = str_pad($product->id, 8, '0', STR_PAD_LEFT);
+                $product->save();
+            }
+            if (!$product->product_number) {
+                $product->product_number = str_pad($product->id, 7, '0', STR_PAD_LEFT);
                 $product->save();
             }
             /* ---------- MULTIPLE IMAGE UPLOAD ---------- */
@@ -191,8 +197,8 @@ class ProductController extends Controller
             /* ================= VALIDATION ================= */
             $request->validate([
                 'datasheet_title.*' => 'nullable|string|max:255',
-                'datasheet_file.*'  => 'nullable|mimes:pdf|max:2048',
-                'brochure_file.*'   => 'nullable|mimes:pdf|max:10240',
+                'datasheet_file.*'  => 'nullable|mimes:pdf|max:51200',
+                'brochure_file.*'   => 'nullable|mimes:pdf|max:51200',
                 'video_url.*'       => 'nullable|url',
                 'status'            => 'required'
             ]);

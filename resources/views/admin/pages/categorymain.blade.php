@@ -184,7 +184,7 @@
 
         $('#addBtn').click(function() {
             $('#id').val('');
-            // $('#categories').val('');
+            $('#category_name').val('');
             $('#categoryModal').modal('show');
         });
 

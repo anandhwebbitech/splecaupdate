@@ -148,4 +148,11 @@ class CategoryController extends Controller
     {
         return view('admin.pages.enquirylist');
     }
+
+    public function getSubCategories($id)
+    {
+        $subCategories = SubCategory::where('categories', $id)->get();
+
+        return response()->json($subCategories);
+    }
 }
